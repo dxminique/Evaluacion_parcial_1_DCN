@@ -328,3 +328,11 @@ Con un token válido (ver [Cómo obtener un token para Postman](#83-cómo-obtene
 - **`docker compose down -v`:** no lo uses en el uso normal, porque borra los datos de MySQL y de RabbitMQ. Resérvalo para el caso puntual en que `rabbitmq` no arranca por un volumen viejo (ver [Problemas comunes](#10-problemas-comunes)).
 - **Credenciales de desarrollo:** las contraseñas de MySQL y RabbitMQ en `docker-compose.yml` (`1234`) son solo para entorno local/evaluación y están marcadas con `TODO` para cambiarlas antes de un uso productivo real.
 - **Tokens:** este README no incluye ningún token de acceso. Las únicas credenciales que contiene son las contraseñas de las cuentas de prueba de la sección 8.2, exclusivamente para fines de evaluación del proyecto.
+
+## 13. Entregables de la EFT
+
+- `docker compose up -d --build` → stack principal (10 contenedores, sin Kafka).
+- `docker compose -f docker-compose.yml -f docker-compose.kafka.yml up -d --build` → stack completo con Kafka (19 contenedores).
+- `docker compose -f docker-compose.rabbitmq.yml up -d --build` → **solo** el clúster de RabbitMQ, aislado (no usar junto a los anteriores: mismos nombres de contenedor/puertos).
+- `.env.example` (raíz) documenta todas las variables de entorno/valores configurables del backend; `frontend-pedidos360/.env.example` las del frontend.
+- Puertos y URLs clave: frontend `http://localhost`, API Gateway `http://localhost:8090`, RabbitMQ UI `http://localhost:15672`/`:15673`, Kafka UI `http://localhost:8089`, kafka-admin `http://localhost:8091`, rabbit-admin `http://localhost:8088`.
