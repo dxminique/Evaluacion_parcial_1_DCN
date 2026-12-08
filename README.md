@@ -75,7 +75,7 @@ cd ms-pedidos360-bff
 docker compose -f docker-compose.yml -f docker-compose.kafka.yml up -d --build
 ```
 
-Este comando levanta **todo, incluyendo Kafka y el frontend** (16 contenedores): los 10 servicios originales (`mysql`, `rabbitmq`, `rabbitmq2`, `backend` (bff), `catalog`, `orders`, `notify`, `rabbit-admin`, `api-gateway` en el puerto `8090`, `frontend` en el puerto `80`) más `zookeeper`, `kafka1`, `kafka2`, `kafka-ui`, `kafka-admin` y `analytics`. No se necesita ningún paso manual adicional ni certificados: el `frontend` se levanta por defecto (sin `--profile`) y queda disponible en `http://localhost`.
+Este comando levanta **todo, incluyendo Kafka y el frontend** (19 contenedores): los 10 servicios originales (`mysql`, `rabbitmq`, `rabbitmq2`, `backend` (bff), `catalog`, `orders`, `notify`, `rabbit-admin`, `api-gateway` en el puerto `8090`, `frontend` en el puerto `80`) más `zookeeper1`, `zookeeper2`, `zookeeper3`, `kafka1`, `kafka2`, `kafka3`, `kafka-ui`, `kafka-admin` y `analytics`. No se necesita ningún paso manual adicional ni certificados: el `frontend` se levanta por defecto (sin `--profile`) y queda disponible en `http://localhost`.
 
 Si no se necesita Kafka (por ejemplo, para probar solo RabbitMQ y las APIs REST), se puede omitir el segundo `-f` y levantar solo los 10 servicios originales (incluye igual el `frontend`):
 
@@ -193,7 +193,9 @@ Los errores de validación devuelven `400` con el formato `{"errors":[{"field": 
 
 ## 7. Kafka y analytics
 
-Kafka se levanta junto al compose principal usando los dos archivos indicados en la seccion 5. El servicio `analytics` consume `pedidos.creados` y `pedidos.estado` con tres grupos independientes: `analytics-dashboard`, `analytics-ventas` y `analytics-auditoria`. Cada grupo recibe una copia de todos los eventos.
+Kafka se levanta junto al compose principal usando los dos archivos indicados en la seccion 5. La infraestructura es un ensamble de **Zookeeper de 3 nodos** (`zookeeper1`, `zookeeper2`, `zookeeper3`) y un **clúster de Kafka de 3 brokers** (`kafka1`, `kafka2`, `kafka3`). Los tópicos de negocio (`pedidos.creados`, `pedidos.estado`) y sus dead-letter topics (`pedidos.creados.DLT`, `pedidos.estado.DLT`) se crean con **replication factor 3** (una copia en cada broker) y **`min.insync.replicas=2`** explícito. En honor a la verdad: el ensamble de 3 Zookeeper tolera la caída de 1 nodo (sigue habiendo mayoría, 2 de 3) y los 3 brokers con `min.insync.replicas=2` toleran la caída de 1 broker sin perder disponibilidad de escritura ni datos ya confirmados; ninguno de los dos tolera la caída de 2 nodos a la vez.
+
+El servicio `analytics` consume `pedidos.creados` y `pedidos.estado` con tres grupos independientes: `analytics-dashboard`, `analytics-ventas` y `analytics-auditoria`. Cada grupo recibe una copia de todos los eventos.
 
 Los eventos con JSON invalido o campos obligatorios invalidos se envian directamente a `pedidos.creados.DLT` o `pedidos.estado.DLT`. Los errores recuperables se reintentan tres veces con una pausa de un segundo y luego van al DLT.
 

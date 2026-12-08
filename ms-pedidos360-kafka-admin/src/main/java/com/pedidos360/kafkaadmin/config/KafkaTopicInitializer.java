@@ -46,17 +46,21 @@ public class KafkaTopicInitializer implements ApplicationRunner {
 
     private NewTopic topicoPedidosCreados() {
         // pedidos.creados: evento de "pedido creado" para quien quiera reaccionar
-        // (ej. futura analitica/reporting). 3 particiones para repartir el consumo
-        // entre varias instancias de un mismo grupo; 2 replicas porque el cluster
-        // tiene 2 brokers (es el maximo de redundancia posible, igual que las colas
-        // quorum de RabbitMQ en este mismo proyecto). retention.ms = 7 dias
+        // (ej. analitica/reporting). 3 particiones para repartir el consumo entre
+        // varias instancias de un mismo grupo (hasta 3 consumidores en paralelo por
+        // grupo). 3 replicas porque el cluster tiene 3 brokers (replica total, una
+        // copia por broker); min.insync.replicas=2 explicito para que una escritura
+        // con acks=all solo se confirme si al menos 2 de las 3 replicas la tienen,
+        // de forma que el topico tolera la caida de 1 broker sin perder
+        // disponibilidad de escritura ni datos ya confirmados. retention.ms = 7 dias
         // (604800000 ms): es un evento transaccional de vida corta, no hace falta
         // conservarlo mas. cleanup.policy=delete porque interesa el log completo de
         // eventos, no "el ultimo valor por clave".
         Map<String, String> configs = new HashMap<>();
         configs.put(TopicConfig.RETENTION_MS_CONFIG, "604800000");
         configs.put(TopicConfig.CLEANUP_POLICY_CONFIG, "delete");
-        NewTopic topic = new NewTopic("pedidos.creados", 3, (short) 2);
+        configs.put(TopicConfig.MIN_IN_SYNC_REPLICAS_CONFIG, "2");
+        NewTopic topic = new NewTopic("pedidos.creados", 3, (short) 3);
         topic.configs(configs);
         return topic;
     }
@@ -64,7 +68,9 @@ public class KafkaTopicInitializer implements ApplicationRunner {
     private NewTopic topicoPedidosEstado() {
         // pedidos.estado: cada cambio de estado de un pedido, publicado con el id
         // del pedido como key. 3 particiones (mismo paralelismo que pedidos.creados);
-        // 2 replicas (maximo del cluster). cleanup.policy=compact,delete: se compacta
+        // 3 replicas (una por broker) con min.insync.replicas=2 explicito, mismo
+        // razonamiento que pedidos.creados: tolera la caida de 1 broker sin perder
+        // disponibilidad de escritura. cleanup.policy=compact,delete: se compacta
         // porque solo interesa el ULTIMO estado conocido por pedido (la key es el id
         // del pedido), y se agrega "delete" para que los registros/tombstones mas
         // viejos que retention.ms tambien se puedan purgar y no crezca sin limite.
@@ -73,7 +79,8 @@ public class KafkaTopicInitializer implements ApplicationRunner {
         Map<String, String> configs = new HashMap<>();
         configs.put(TopicConfig.CLEANUP_POLICY_CONFIG, "compact,delete");
         configs.put(TopicConfig.RETENTION_MS_CONFIG, "2592000000");
-        NewTopic topic = new NewTopic("pedidos.estado", 3, (short) 2);
+        configs.put(TopicConfig.MIN_IN_SYNC_REPLICAS_CONFIG, "2");
+        NewTopic topic = new NewTopic("pedidos.estado", 3, (short) 3);
         topic.configs(configs);
         return topic;
     }
@@ -81,15 +88,17 @@ public class KafkaTopicInitializer implements ApplicationRunner {
     private NewTopic topicoDlt(String nombre) {
         // DLT (dead letter topic) de cada topico de negocio: 1 sola particion porque
         // el volumen esperado de mensajes fallidos es bajo y no necesita paralelismo
-        // de consumo; 2 replicas (igual que los demas, para no perder los mensajes
-        // fallidos si cae un broker). retention.ms = 14 dias (1209600000 ms), mas que
-        // el topico de origen, para dar tiempo a investigar/reprocesar manualmente
-        // antes de que se pierdan. cleanup.policy=delete porque son eventos de error,
-        // no "ultimo valor por clave".
+        // de consumo; 3 replicas (una por broker) con min.insync.replicas=2 explicito,
+        // igual que los topicos de negocio, para no perder los mensajes fallidos si
+        // cae un broker. retention.ms = 14 dias (1209600000 ms), mas que el topico de
+        // origen, para dar tiempo a investigar/reprocesar manualmente antes de que se
+        // pierdan. cleanup.policy=delete porque son eventos de error, no "ultimo
+        // valor por clave".
         Map<String, String> configs = new HashMap<>();
         configs.put(TopicConfig.RETENTION_MS_CONFIG, "1209600000");
         configs.put(TopicConfig.CLEANUP_POLICY_CONFIG, "delete");
-        NewTopic topic = new NewTopic(nombre, 1, (short) 2);
+        configs.put(TopicConfig.MIN_IN_SYNC_REPLICAS_CONFIG, "2");
+        NewTopic topic = new NewTopic(nombre, 1, (short) 3);
         topic.configs(configs);
         return topic;
     }
