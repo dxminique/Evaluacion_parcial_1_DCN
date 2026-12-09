@@ -9,4 +9,7 @@
   <path d="M13 25.5 31.8 15 51 25.5v20L31.8 56 13 45.5v-20Z" fill="#F7FBFF"/>
   <path d="m13.8 25.8 18 10 18.4-10M31.8 36v19M22.7 20l18.5 10.2v8.2" stroke="#12669F" stroke-width="2.8" stroke-linejoin="round"/>
   <path d="M8 30h9M5 36h10" stroke="#62E4D3" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M31 15c1-5.5 5-10.2 11.8-12 0 4.6 2.3 8.2 7 10.7l-2 6c-4.8-2.8-9.7-3.6-15.4-2.4L31 15Z" fill="#D9363E" stroke="#A92531" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M30.4 13.2c6.3.9 12.4 3.1 18.1 6.6l-2.1 4.1c-5.3-3.5-10.6-5.5-15.8-6.1l-.2-4.6Z" fill="#FFFDF8" stroke="#DCEAF4" stroke-width="1.3" stroke-linejoin="round"/>
+  <circle cx="42.4" cy="3.5" r="3.6" fill="#FFFDF8" stroke="#DCEAF4" stroke-width="1.2"/>
 </svg>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { catalogApi } from "../../services/api";
 import AppNavigation from "../Navigation/AppNavigation";
+import Icon from "../Icon";
 
 const formatoPrecio = new Intl.NumberFormat("es-CL", {
   style: "currency",
@@ -78,7 +79,7 @@ export default function CatalogoClientePage() {
 
           <div className="customer-catalog-controls">
             <label className="catalog-search">
-              <span className="catalog-search-icon" aria-hidden="true">⌕</span>
+              <span className="catalog-search-icon"><Icon name="search" size={19} /></span>
               <input
                 type="search"
                 placeholder="Buscar productos..."
@@ -136,7 +137,7 @@ export default function CatalogoClientePage() {
           )}
           {!cargando && !error && productosVisibles.length === 0 && (
             <div className="customer-catalog-empty">
-              <span aria-hidden="true">⌕</span>
+              <span className="empty-search-icon"><Icon name="search" size={30} /></span>
               <h3>No encontramos productos</h3>
               <p>Prueba con otro término o cambia los filtros de búsqueda.</p>
               {(busqueda || soloDisponibles) && <button type="button" onClick={() => { setBusqueda(""); setSoloDisponibles(false); }}>Limpiar filtros</button>}
