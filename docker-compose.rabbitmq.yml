@@ -1,0 +1,89 @@
+# docker-compose.rabbitmq.yml
+#
+# Sirve para levantar SOLO el cluster de RabbitMQ (rabbitmq + rabbitmq2), por
+# ejemplo para probar el cluster de forma aislada. NO se usa junto al compose
+# principal (docker-compose.yml): ambos definen contenedores con los mismos
+# nombres (rabbitmq, rabbitmq2) y los mismos puertos de host (5672, 15672,
+# 15673), asi que levantarlos a la vez chocaria. Para el uso normal del
+# proyecto, sigue usando docker-compose.yml (solo o con docker-compose.kafka.yml).
+#
+# Levantar:
+#   docker compose -f docker-compose.rabbitmq.yml up -d --build
+# Bajar (sin borrar datos):
+#   docker compose -f docker-compose.rabbitmq.yml down
+#
+# IMPORTANTE: este compose levanta el cluster de RabbitMQ VACIO. Las 3 colas
+# de negocio (q.cmd.email, q.cmd.ticket, q.evt.stock), sus 3 DLQ y los
+# exchanges (cmd.direct, evt.topic, cmd.dead.dlx) no viven en RabbitMQ ni en
+# ningun definitions.json: los declaran en tiempo de arranque los beans de
+# Spring AMQP de ms-pedidos360-orders Y de ms-pedidos360-notify (RabbitConfig.java
+# de cualquiera de los dos; estan duplicados a proposito para que no importe
+# cual arranque primero). rabbit-admin tampoco los declara: solo expone una
+# API REST para crear/editar/borrar colas/exchanges/bindings ad-hoc. Para ver
+# esa topologia de negocio en este cluster aislado hay que levantar tambien
+# orders y/o notify apuntando a el (RABBITMQ_ADDRESSES=localhost:5672 o la
+# direccion que corresponda).
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    hostname: rabbitmq
+    environment:
+      # TODO: cambiar este usuario/clave antes de usar en produccion
+      RABBITMQ_DEFAULT_USER: pedidos
+      RABBITMQ_DEFAULT_PASS: 1234
+      # Sobrescribible con RABBITMQ_ERLANG_COOKIE en un .env (ver .env.example);
+      # debe ser identica en rabbitmq y rabbitmq2 para que puedan formar el cluster.
+      RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:-pedidos360clustercookie}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  rabbitmq2:
+    image: rabbitmq:3-management
+    hostname: rabbitmq2
+    environment:
+      RABBITMQ_DEFAULT_USER: pedidos
+      RABBITMQ_DEFAULT_PASS: 1234
+      RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:-pedidos360clustercookie}
+    volumes:
+      - rabbitmq2_data:/var/lib/rabbitmq
+    ports:
+      - "15673:15672"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    # Arranca el nodo, espera a que este listo y se une al cluster del nodo 1.
+    # "|| true" en join_cluster: si el contenedor se reinicia sin perder el volumen
+    # y ya esta clusterizado, join_cluster fallaria; igual se reinicia la app.
+    command:
+      - bash
+      - -c
+      - |
+        rabbitmq-server -detached
+        for i in $(seq 1 30); do
+          rabbitmqctl await_startup -t 5 >/dev/null 2>&1 && break
+          sleep 2
+        done
+        rabbitmqctl stop_app
+        rabbitmqctl join_cluster rabbit@rabbitmq || true
+        rabbitmqctl start_app
+        tail -f /dev/null
+
+volumes:
+  rabbitmq_data:
+  rabbitmq2_data:

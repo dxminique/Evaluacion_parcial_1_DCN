@@ -1,22 +1,39 @@
-import { useMsal } from "@azure/msal-react";
+import { useEffect } from "react";
+import { useMsal, useIsAuthenticated } from "@azure/msal-react";
+import { useNavigate } from "react-router-dom";
 import { loginRequest } from "../../auth/authConfig";
-import logo from "../../assets/logo.png";
+import { useRoles } from "../../auth/useRoles";
 
 export default function Login() {
-  const { instance } = useMsal();
+  const { instance, inProgress } = useMsal();
+  const isAuthenticated = useIsAuthenticated();
+  const navigate = useNavigate();
+  const { esCliente } = useRoles();
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate(esCliente ? "/catalogo" : "/dashboard", { replace: true });
+    }
+  }, [isAuthenticated, esCliente, navigate]);
 
   const handleLogin = () => {
+    if (inProgress !== "none") {
+      sessionStorage.clear();
+      window.location.reload();
+      return;
+    }
+
     instance.loginRedirect(loginRequest).catch((error) => {
       console.error(error);
     });
   };
 
   return (
-    <div style={styles.page}>
-      <div style={styles.grid}>
+    <div className="login-page" style={styles.page}>
+      <div className="login-layout" style={styles.grid}>
         <div style={styles.brandPanel}>
           <div style={styles.logoBox}>
-            <img src={logo} alt="Pedidos360" style={styles.logoImg} />
+            <img src="/pedidos360-mark.svg" alt="Pedidos360" style={styles.logoImg} />
           </div>
           <h1 style={styles.brandTitle}>Pedidos360</h1>
           <p style={styles.brandText}>
@@ -50,7 +67,7 @@ const styles = {
     justifyContent: "center",
     alignItems: "center",
     minHeight: "100vh",
-    backgroundColor: "#0f0f14",
+    backgroundColor: "#0B1F33",
     padding: "24px",
   },
   grid: {
@@ -64,7 +81,7 @@ const styles = {
     boxShadow: "0 8px 30px rgba(0,0,0,0.4)",
   },
   brandPanel: {
-    backgroundColor: "#1c1c26",
+    backgroundColor: "#123A5A",
     display: "flex",
     flexDirection: "column",
     justifyContent: "center",
@@ -97,7 +114,7 @@ const styles = {
     margin: 0,
   },
   formPanel: {
-    backgroundColor: "#25252f",
+    backgroundColor: "#1E4F73",
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
